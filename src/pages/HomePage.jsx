@@ -1,19 +1,49 @@
-import { Navigate, Link } from 'react-router';
-import { useTodos } from '../state/TodoContext.jsx';
+import { Link } from 'react-router';
+import { useGetListsQuery } from '../api/api.js';
 
 export function HomePage() {
-  const { state } = useTodos();
+  const { data: lists = [], isLoading, isFetching, isError, refetch } =
+    useGetListsQuery();
 
-  if (state.lists.length > 0) {
-    return <Navigate to={`/lists/${state.lists[0].id}`} replace />;
+  if (isLoading) {
+    return (
+      <section className="home">
+        <p>Загрузка списков…</p>
+      </section>
+    );
+  }
+
+  if (isError) {
+    return (
+      <section className="home">
+        <h2>Не удалось загрузить данные</h2>
+        <button type="button" className="alert__btn" onClick={() => refetch()}>
+          Повторить
+        </button>
+      </section>
+    );
+  }
+
+  if (lists.length === 0) {
+    return (
+      <section className="home">
+        <h2>Добро пожаловать!</h2>
+        <p>Создайте свой первый список в сайдбаре.</p>
+      </section>
+    );
   }
 
   return (
-    <section className="home-page">
-      <h2>Welcome!</h2>
-      <p>You don't have any task lists yet.</p>
-      <p>Create your first list in the sidebar to get started.</p>
-      <Link to="/" className="home-page__link">Refresh</Link>
+    <section className="home">
+      {isFetching && <p className="home__fetching">Обновление…</p>}
+      <h2>Ваши списки</h2>
+      <ul className="home__lists">
+        {lists.map((list) => (
+          <li key={list.id}>
+            <Link to={`/lists/${list.id}`}>{list.title}</Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
