@@ -1,17 +1,18 @@
 import './styles/main.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Provider } from 'react-redux';
 import { RouterProvider } from 'react-router/dom';
 import { router } from './router.jsx';
 import { ThemeProvider } from './theme/ThemeContext.jsx';
-import { TodoProvider } from './state/TodoContext.jsx';
+import { store } from './app/store.js';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ThemeProvider>
-      <TodoProvider>
+    <Provider store={store}>
+      <ThemeProvider>
         <RouterProvider router={router} />
-      </TodoProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </Provider>
   </StrictMode>
 );
