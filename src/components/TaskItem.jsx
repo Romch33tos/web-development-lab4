@@ -29,7 +29,6 @@ export function TaskItem({ task }) {
         })
       );
     } catch {
-      /* ошибка уже показана в уведомлении */
     }
   };
 
