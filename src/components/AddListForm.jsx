@@ -1,43 +1,60 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { useTodos } from '../state/TodoContext.jsx';
+import { useAddListMutation } from '../api/api.js';
 
 export function AddListForm() {
   const [title, setTitle] = useState('');
-  const { dispatch } = useTodos();
-  const navigate = useNavigate();
+  const [error, setError] = useState('');
+  const [addList, { isLoading }] = useAddListMutation();
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const value = title.trim();
-    if (!value) return;
+    if (!value) {
+      setError('Введите название списка');
+      return;
+    }
 
-    const newList = {
-      id: crypto.randomUUID(),
-      title: value,
-    };
-
-    dispatch({ type: 'list/added', list: newList });
-    setTitle('');
-    navigate(`/lists/${newList.id}`);
+    try {
+      await addList({
+        id: crypto.randomUUID(),
+        title: value,
+        createdAt: new Date().toISOString(),
+      }).unwrap();
+      setTitle('');
+      setError('');
+    } catch {
+      setError('Не удалось создать список');
+    }
   }
 
   return (
-    <form className="add-list-form" onSubmit={handleSubmit}>
+    <form className="add-list-form" onSubmit={handleSubmit} noValidate>
       <label className="visually-hidden" htmlFor="new-list-title">
-        New list title
+        Название списка
       </label>
       <input
         id="new-list-title"
+        className="add-list-form__input"
         type="text"
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="New list..."
         maxLength={100}
+        placeholder="Новый список..."
+        onChange={(e) => {
+          setTitle(e.target.value);
+          if (error) setError('');
+        }}
       />
-      <button type="submit" className="add-list-form__button">
-        Add
+      <button
+        type="submit"
+        className="add-list-form__button"
+        disabled={isLoading}
+        aria-label="Добавить список"
+      >
+        +
       </button>
+      <p className="add-list-form__error" aria-live="polite">
+        {error}
+      </p>
     </form>
   );
 }
