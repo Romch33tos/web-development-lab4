@@ -1,20 +1,28 @@
 import { useState } from 'react';
-import { useTodos } from '../state/TodoContext.jsx';
+import { useUpdateTaskMutation } from '../api/api.js';
 
 export function TaskTitleField({ task }) {
-  const { dispatch } = useTodos();
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(task.title);
+  const [updateTask] = useUpdateTaskMutation();
 
-  function save() {
+  async function save() {
     const trimmed = value.trim();
     if (!trimmed) {
       setValue(task.title);
       setIsEditing(false);
       return;
     }
-    dispatch({ type: 'task/updated', id: task.id, changes: { title: trimmed } });
+    if (trimmed === task.title) {
+      setIsEditing(false);
+      return;
+    }
     setIsEditing(false);
+    try {
+      await updateTask({ ...task, title: trimmed }).unwrap();
+    } catch {
+      setValue(task.title);
+    }
   }
 
   function handleKeyDown(e) {
@@ -31,7 +39,9 @@ export function TaskTitleField({ task }) {
   if (isEditing) {
     return (
       <div className="task-card__title-field">
-        <label className="visually-hidden" htmlFor="task-title-input">Название задачи</label>
+        <label className="visually-hidden" htmlFor="task-title-input">
+          Название задачи
+        </label>
         <input
           id="task-title-input"
           type="text"
@@ -60,7 +70,6 @@ export function TaskTitleField({ task }) {
           setIsEditing(true);
         }
       }}
-      style={{ cursor: 'pointer' }}
     >
       {task.title}
     </h2>
