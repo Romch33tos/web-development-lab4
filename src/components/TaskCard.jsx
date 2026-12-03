@@ -69,7 +69,7 @@ export function TaskCard() {
       )}
 
       <SubtaskList task={task} />
-      <AddSubtaskForm taskId={task.id} />
+      <AddSubtaskForm task={task} />
 
       <Link to={backLink} className="task-card__close">
         Close card
