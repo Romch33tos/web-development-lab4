@@ -1,54 +1,37 @@
 import { NavLink } from 'react-router';
-import { useGetListsQuery } from '../api/api.js';
+import { useGetListsQuery, useGetAllTasksQuery } from '../api/apiSlice.js';
 
 export function ListNav() {
-  const { data: lists = [], isLoading, isFetching, isError, refetch } =
-    useGetListsQuery(undefined, {
-      refetchOnMountOrArgChange: true,
-    });
+  const { data: lists = [], isLoading: listsLoading } = useGetListsQuery();
+  const { data: allTasks = [], isLoading: tasksLoading } = useGetAllTasksQuery();
 
-  if (isLoading) {
+  if (listsLoading || tasksLoading) {
     return (
-      <nav className="list-nav" aria-label="Списки задач">
-        <ul className="list-nav__list">
-          {[0, 1, 2].map((i) => (
-            <li key={i} className="list-nav__skeleton" aria-hidden="true" />
-          ))}
-        </ul>
+      <nav className="list-nav">
+        <p className="list-nav__loading">Загрузка…</p>
       </nav>
     );
   }
 
-  if (isError) {
-    return (
-      <div className="list-nav__error" role="alert">
-        <p>Не удалось загрузить списки.</p>
-        <button type="button" className="alert__btn" onClick={() => refetch()}>
-          Повторить
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <nav className="list-nav" aria-label="Списки задач">
-      {isFetching && <span className="list-nav__fetching" aria-hidden="true" />}
+    <nav className="list-nav">
+      <h2 className="visually-hidden">Списки задач</h2>
       <ul className="list-nav__list">
         {lists.map((list) => {
-          const tasks = Array.isArray(list.tasks) ? list.tasks : [];
-          const active = tasks.filter((t) => !t.completed).length;
+          const activeCount = allTasks.filter(
+            (task) => task.listId === list.id && !task.done
+          ).length;
+
           return (
-            <li key={list.id}>
+            <li key={list.id} className="list-nav__item">
               <NavLink
                 to={`/lists/${list.id}`}
                 className={({ isActive }) =>
-                  `list-nav__link${isActive ? ' list-nav__link--active' : ''}`
+                  isActive ? 'list-nav__link list-nav__link--active' : 'list-nav__link'
                 }
               >
-                <span className="list-nav__title">{list.title}</span>
-                <span className="list-nav__count" aria-label={`${active} активных`}>
-                  {active}
-                </span>
+                <span className="list-nav__name">{list.title}</span>
+                <span className="list-nav__count">{activeCount}</span>
               </NavLink>
             </li>
           );
