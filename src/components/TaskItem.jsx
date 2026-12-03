@@ -38,7 +38,7 @@ export function TaskItem({ task }) {
 
   return (
     <li className={task.done ? 'task task--done' : 'task'}>
-      <div className="task" onClick={() => navigate(taskLink)} style={{ cursor: 'pointer' }}>
+      <div className="task__inner" onClick={() => navigate(taskLink)} style={{ cursor: 'pointer' }}>
         <input
           className="task__check"
           type="checkbox"
