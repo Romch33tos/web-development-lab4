@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useUpdateTaskMutation } from '../api/api.js';
+import { useUpdateTaskMutation } from '../api/apiSlice.js';
 
 export function AddSubtaskForm({ task }) {
   const [title, setTitle] = useState('');
   const [updateTask] = useUpdateTaskMutation();
 
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) return;
@@ -13,16 +13,15 @@ export function AddSubtaskForm({ task }) {
     const newSubtask = {
       id: crypto.randomUUID(),
       title: trimmed,
-      completed: false,
+      done: false,
     };
-    const subtasks = [...task.subtasks, newSubtask];
 
-    try {
-      await updateTask({ ...task, subtasks }).unwrap();
-      setTitle('');
-    } catch {
-      /* ошибка уже показана в уведомлении */
-    }
+    updateTask({
+      id: task.id,
+      listId: task.listId,
+      changes: { subtasks: [...task.subtasks, newSubtask] },
+    });
+    setTitle('');
   }
 
   return (
@@ -38,9 +37,7 @@ export function AddSubtaskForm({ task }) {
         placeholder="New subtask..."
         maxLength={100}
       />
-      <button type="submit" className="alert__btn">
-        Add
-      </button>
+      <button type="submit" className="alert__btn">Add</button>
     </form>
   );
 }
