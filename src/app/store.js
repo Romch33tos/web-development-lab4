@@ -1,17 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { setupListeners } from '@reduxjs/toolkit/query';
-import { api } from '../api/api.js';
-import notificationsReducer from '../features/notifications/uiSlice.js';
-import historyReducer from '../features/history/historySlice.js';
+import { apiSlice } from '../api/apiSlice.js';
 
 export const store = configureStore({
   reducer: {
-    [api.reducerPath]: api.reducer,
-    notifications: notificationsReducer,
-    history: historyReducer,
+    [apiSlice.reducerPath]: apiSlice.reducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(api.middleware),
+    getDefaultMiddleware().concat(apiSlice.middleware),
+  devTools: true,
 });
-
-setupListeners(store.dispatch);
