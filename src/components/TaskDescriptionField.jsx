@@ -1,23 +1,14 @@
 import { useState } from 'react';
-import { useUpdateTaskMutation } from '../api/api.js';
+import { useUpdateTaskMutation } from '../api/apiSlice.js';
 
 export function TaskDescriptionField({ task }) {
+  const [updateTask] = useUpdateTaskMutation();
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(task.body || '');
-  const [updateTask] = useUpdateTaskMutation();
 
-  async function save() {
-    const trimmed = value.trim();
-    if (trimmed === (task.body || '')) {
-      setIsEditing(false);
-      return;
-    }
+  function save() {
+    updateTask({ id: task.id, listId: task.listId, changes: { body: value.trim() } });
     setIsEditing(false);
-    try {
-      await updateTask({ ...task, body: trimmed }).unwrap();
-    } catch {
-      setValue(task.body || '');
-    }
   }
 
   function handleKeyDown(e) {
@@ -34,9 +25,7 @@ export function TaskDescriptionField({ task }) {
   if (isEditing) {
     return (
       <div className="task-card__desc-field">
-        <label className="visually-hidden" htmlFor="task-desc-input">
-          Описание задачи
-        </label>
+        <label className="visually-hidden" htmlFor="task-desc-input">Описание задачи</label>
         <textarea
           id="task-desc-input"
           value={value}
@@ -64,6 +53,7 @@ export function TaskDescriptionField({ task }) {
           setIsEditing(true);
         }
       }}
+      style={{ cursor: 'pointer' }}
     >
       {task.body || 'Добавить описание...'}
     </p>
