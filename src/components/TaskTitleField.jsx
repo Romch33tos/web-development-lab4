@@ -1,28 +1,20 @@
 import { useState } from 'react';
-import { useUpdateTaskMutation } from '../api/api.js';
+import { useUpdateTaskMutation } from '../api/apiSlice.js';
 
 export function TaskTitleField({ task }) {
+  const [updateTask] = useUpdateTaskMutation();
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(task.title);
-  const [updateTask] = useUpdateTaskMutation();
 
-  async function save() {
+  function save() {
     const trimmed = value.trim();
     if (!trimmed) {
       setValue(task.title);
       setIsEditing(false);
       return;
     }
-    if (trimmed === task.title) {
-      setIsEditing(false);
-      return;
-    }
+    updateTask({ id: task.id, listId: task.listId, changes: { title: trimmed } });
     setIsEditing(false);
-    try {
-      await updateTask({ ...task, title: trimmed }).unwrap();
-    } catch {
-      setValue(task.title);
-    }
   }
 
   function handleKeyDown(e) {
@@ -39,9 +31,7 @@ export function TaskTitleField({ task }) {
   if (isEditing) {
     return (
       <div className="task-card__title-field">
-        <label className="visually-hidden" htmlFor="task-title-input">
-          Название задачи
-        </label>
+        <label className="visually-hidden" htmlFor="task-title-input">Название задачи</label>
         <input
           id="task-title-input"
           type="text"
@@ -70,6 +60,7 @@ export function TaskTitleField({ task }) {
           setIsEditing(true);
         }
       }}
+      style={{ cursor: 'pointer' }}
     >
       {task.title}
     </h2>
