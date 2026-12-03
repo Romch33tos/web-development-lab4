@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { useUpdateTaskMutation } from '../api/apiSlice.js';
+import { useAppDispatch } from '../app/hooks.js';
+import { executeCommand } from '../features/history/historyThunks.js';
+import { makeRenameTaskCommand } from '../features/history/commands.js';
 
 export function TaskTitleField({ task }) {
-  const [updateTask] = useUpdateTaskMutation();
+  const dispatch = useAppDispatch();
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(task.title);
 
@@ -13,7 +15,9 @@ export function TaskTitleField({ task }) {
       setIsEditing(false);
       return;
     }
-    updateTask({ id: task.id, listId: task.listId, changes: { title: trimmed } });
+    if (trimmed !== task.title) {
+      dispatch(executeCommand(makeRenameTaskCommand(task, trimmed)));
+    }
     setIsEditing(false);
   }
 
