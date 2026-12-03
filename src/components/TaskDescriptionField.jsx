@@ -1,13 +1,18 @@
 import { useState } from 'react';
-import { useUpdateTaskMutation } from '../api/apiSlice.js';
+import { useAppDispatch } from '../app/hooks.js';
+import { executeCommand } from '../features/history/historyThunks.js';
+import { makeUpdateBodyCommand } from '../features/history/commands.js';
 
 export function TaskDescriptionField({ task }) {
-  const [updateTask] = useUpdateTaskMutation();
+  const dispatch = useAppDispatch();
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(task.body || '');
 
   function save() {
-    updateTask({ id: task.id, listId: task.listId, changes: { body: value.trim() } });
+    const next = value.trim();
+    if (next !== (task.body || '')) {
+      dispatch(executeCommand(makeUpdateBodyCommand(task, next)));
+    }
     setIsEditing(false);
   }
 
