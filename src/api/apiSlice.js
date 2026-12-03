@@ -7,7 +7,6 @@ export const apiSlice = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: BASE_URL }),
   tagTypes: ['List', 'Task'],
   endpoints: (build) => ({
-
     getLists: build.query({
       query: () => '/lists',
       providesTags: (result) =>
@@ -25,6 +24,18 @@ export const apiSlice = createApi({
         method: 'POST',
         body: list,
       }),
+      async onQueryStarted(list, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          apiSlice.util.updateQueryData('getLists', undefined, (draft) => {
+            draft.push(list);
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
       invalidatesTags: [{ type: 'List', id: 'ALL' }],
     }),
 
@@ -34,6 +45,19 @@ export const apiSlice = createApi({
         method: 'PATCH',
         body: { title },
       }),
+      async onQueryStarted({ id, title }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          apiSlice.util.updateQueryData('getLists', undefined, (draft) => {
+            const list = draft.find((l) => l.id === id);
+            if (list) list.title = title;
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
       invalidatesTags: (result, error, { id }) => [
         { type: 'List', id },
         { type: 'List', id: 'ALL' },
@@ -51,11 +75,6 @@ export const apiSlice = createApi({
       ],
     }),
 
-    getAllTasks: build.query({
-      query: () => '/tasks',
-      providesTags: [{ type: 'Task', id: 'ALL' }],
-    }),
-
     getTasks: build.query({
       query: (listId) => `/tasks?listId=${listId}&_sort=createdAt`,
       providesTags: (result, error, listId) =>
@@ -68,14 +87,32 @@ export const apiSlice = createApi({
           : [{ type: 'Task', id: listId }],
     }),
 
+    getAllTasks: build.query({
+      query: () => '/tasks',
+      providesTags: [{ type: 'Task', id: 'ALL' }],
+    }),
+
     addTask: build.mutation({
       query: (task) => ({
         url: '/tasks',
         method: 'POST',
         body: task,
       }),
+      async onQueryStarted(task, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          apiSlice.util.updateQueryData('getTasks', task.listId, (draft) => {
+            draft.push(task);
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
       invalidatesTags: (result, error, { listId }) => [
         { type: 'Task', id: listId },
+        { type: 'Task', id: 'ALL' },
         { type: 'List', id: 'COUNTS' },
       ],
     }),
@@ -86,8 +123,22 @@ export const apiSlice = createApi({
         method: 'PATCH',
         body: changes,
       }),
+      async onQueryStarted({ id, listId, changes }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          apiSlice.util.updateQueryData('getTasks', listId, (draft) => {
+            const task = draft.find((t) => t.id === id);
+            if (task) Object.assign(task, changes);
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
       invalidatesTags: (result, error, { listId }) => [
         { type: 'Task', id: listId },
+        { type: 'Task', id: 'ALL' },
         { type: 'List', id: 'COUNTS' },
       ],
     }),
@@ -97,8 +148,22 @@ export const apiSlice = createApi({
         url: `/tasks/${id}`,
         method: 'DELETE',
       }),
+      async onQueryStarted({ id, listId }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          apiSlice.util.updateQueryData('getTasks', listId, (draft) => {
+            const index = draft.findIndex((t) => t.id === id);
+            if (index !== -1) draft.splice(index, 1);
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
       invalidatesTags: (result, error, { listId }) => [
         { type: 'Task', id: listId },
+        { type: 'Task', id: 'ALL' },
         { type: 'List', id: 'COUNTS' },
       ],
     }),
@@ -110,8 +175,8 @@ export const {
   useAddListMutation,
   useRenameListMutation,
   useDeleteListMutation,
-  useGetAllTasksQuery,
   useGetTasksQuery,
+  useGetAllTasksQuery,
   useAddTaskMutation,
   useUpdateTaskMutation,
   useDeleteTaskMutation,
