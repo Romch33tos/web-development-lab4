@@ -1,13 +1,12 @@
-import { Link } from 'react-router';
-import { useGetListsQuery } from '../api/api.js';
+import { Navigate, Link } from 'react-router';
+import { useGetListsQuery } from '../api/apiSlice.js';
 
 export function HomePage() {
-  const { data: lists = [], isLoading, isFetching, isError, refetch } =
-    useGetListsQuery();
+  const { data: lists = [], isLoading, isError, refetch } = useGetListsQuery();
 
   if (isLoading) {
     return (
-      <section className="home">
+      <section className="home-page">
         <p>Загрузка списков…</p>
       </section>
     );
@@ -15,8 +14,9 @@ export function HomePage() {
 
   if (isError) {
     return (
-      <section className="home">
-        <h2>Не удалось загрузить данные</h2>
+      <section className="home-page">
+        <h2>Не удалось загрузить списки</h2>
+        <p>Проверьте соединение с сервером.</p>
         <button type="button" className="alert__btn" onClick={() => refetch()}>
           Повторить
         </button>
@@ -24,26 +24,16 @@ export function HomePage() {
     );
   }
 
-  if (lists.length === 0) {
-    return (
-      <section className="home">
-        <h2>Добро пожаловать!</h2>
-        <p>Создайте свой первый список в сайдбаре.</p>
-      </section>
-    );
+  if (lists.length > 0) {
+    return <Navigate to={`/lists/${lists[0].id}`} replace />;
   }
 
   return (
-    <section className="home">
-      {isFetching && <p className="home__fetching">Обновление…</p>}
-      <h2>Ваши списки</h2>
-      <ul className="home__lists">
-        {lists.map((list) => (
-          <li key={list.id}>
-            <Link to={`/lists/${list.id}`}>{list.title}</Link>
-          </li>
-        ))}
-      </ul>
+    <section className="home-page">
+      <h2>Welcome!</h2>
+      <p>You don't have any task lists yet.</p>
+      <p>Create your first list in the sidebar to get started.</p>
+      <Link to="/" className="home-page__link">Refresh</Link>
     </section>
   );
 }
