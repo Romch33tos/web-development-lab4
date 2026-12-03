@@ -1,9 +1,14 @@
 import { Link, useSearchParams, useNavigate } from 'react-router';
-import { useUpdateTaskMutation, useDeleteTaskMutation } from '../api/apiSlice.js';
+import { useAppDispatch } from '../app/hooks.js';
+import { executeCommand } from '../features/history/historyThunks.js';
+import {
+  makeToggleTaskCommand,
+  makeDeleteTaskCommand,
+} from '../features/history/commands.js';
+import { notify } from '../features/notifications/uiSlice.js';
 
 export function TaskItem({ task }) {
-  const [updateTask] = useUpdateTaskMutation();
-  const [deleteTask] = useDeleteTaskMutation();
+  const dispatch = useAppDispatch();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -12,12 +17,20 @@ export function TaskItem({ task }) {
 
   function handleToggle(e) {
     e.stopPropagation();
-    updateTask({ id: task.id, listId: task.listId, changes: { done: !task.done } });
+    dispatch(executeCommand(makeToggleTaskCommand(task)));
   }
 
   function handleRemove(e) {
     e.stopPropagation();
-    deleteTask({ id: task.id, listId: task.listId });
+    dispatch(executeCommand(makeDeleteTaskCommand(task)));
+    dispatch(
+      notify({
+        type: 'info',
+        message: `Задача «${task.title}» удалена`,
+        action: { label: 'Отменить', type: 'undo' },
+        persistent: true,
+      })
+    );
   }
 
   const queryString = searchParams.toString();
