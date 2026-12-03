@@ -1,33 +1,27 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import {
-  useRenameListMutation,
-  useDeleteListMutation,
-} from '../api/api.js';
+import { useRenameListMutation, useDeleteListMutation } from '../api/apiSlice.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { usePageFocus } from '../hooks/usePageFocus.js';
 
 export function ListHeader({ list }) {
+  const [renameList, { isLoading: isRenaming }] = useRenameListMutation();
+  const [deleteList, { isLoading: isDeleting }] = useDeleteListMutation();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(list.title);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const headingRef = usePageFocus();
-  const [renameList] = useRenameListMutation();
-  const [deleteList, { isLoading: isDeleting }] = useDeleteListMutation();
 
   async function handleRename(event) {
     event.preventDefault();
     const value = title.trim();
-    if (!value || value === list.title) {
-      setIsEditing(false);
-      return;
-    }
+    if (!value) return;
     try {
       await renameList({ id: list.id, title: value }).unwrap();
       setIsEditing(false);
     } catch {
-      setTitle(list.title);
+      return;
     }
   }
 
@@ -54,21 +48,11 @@ export function ListHeader({ list }) {
           value={title}
           maxLength={100}
           onChange={(e) => setTitle(e.target.value)}
+          disabled={isRenaming}
           autoFocus
         />
-        <button type="submit" className="alert__btn alert__btn--accent">
-          Save
-        </button>
-        <button
-          type="button"
-          className="alert__btn"
-          onClick={() => {
-            setTitle(list.title);
-            setIsEditing(false);
-          }}
-        >
-          Cancel
-        </button>
+        <button type="submit" className="alert__btn alert__btn--accent" disabled={isRenaming}>Save</button>
+        <button type="button" className="alert__btn" onClick={() => setIsEditing(false)} disabled={isRenaming}>Cancel</button>
       </form>
     );
   }
@@ -80,21 +64,8 @@ export function ListHeader({ list }) {
           {list.title}
         </h2>
         <div className="list-header__actions">
-          <button
-            type="button"
-            className="alert__btn"
-            onClick={() => setIsEditing(true)}
-          >
-            Rename
-          </button>
-          <button
-            type="button"
-            className="alert__btn"
-            onClick={() => setIsConfirmOpen(true)}
-            disabled={isDeleting}
-          >
-            Delete
-          </button>
+          <button type="button" className="alert__btn" onClick={() => setIsEditing(true)} disabled={isDeleting}>Rename</button>
+          <button type="button" className="alert__btn" onClick={() => setIsConfirmOpen(true)} disabled={isDeleting}>Delete</button>
         </div>
       </header>
 
