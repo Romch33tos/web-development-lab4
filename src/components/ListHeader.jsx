@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useRenameListMutation, useDeleteListMutation } from '../api/apiSlice.js';
+import { useAppDispatch } from '../app/hooks.js';
+import { useDeleteListMutation } from '../api/apiSlice.js';
+import { executeCommand } from '../features/history/historyThunks.js';
+import { makeRenameListCommand } from '../features/history/commands.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { usePageFocus } from '../hooks/usePageFocus.js';
 
 export function ListHeader({ list }) {
-  const [renameList, { isLoading: isRenaming }] = useRenameListMutation();
+  const dispatch = useAppDispatch();
   const [deleteList, { isLoading: isDeleting }] = useDeleteListMutation();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
@@ -13,16 +16,14 @@ export function ListHeader({ list }) {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const headingRef = usePageFocus();
 
-  async function handleRename(event) {
+  function handleRename(event) {
     event.preventDefault();
     const value = title.trim();
     if (!value) return;
-    try {
-      await renameList({ id: list.id, title: value }).unwrap();
-      setIsEditing(false);
-    } catch {
-      return;
+    if (value !== list.title) {
+      dispatch(executeCommand(makeRenameListCommand(list, value)));
     }
+    setIsEditing(false);
   }
 
   async function handleRemove() {
@@ -48,11 +49,10 @@ export function ListHeader({ list }) {
           value={title}
           maxLength={100}
           onChange={(e) => setTitle(e.target.value)}
-          disabled={isRenaming}
           autoFocus
         />
-        <button type="submit" className="alert__btn alert__btn--accent" disabled={isRenaming}>Save</button>
-        <button type="button" className="alert__btn" onClick={() => setIsEditing(false)} disabled={isRenaming}>Cancel</button>
+        <button type="submit" className="alert__btn alert__btn--accent">Save</button>
+        <button type="button" className="alert__btn" onClick={() => setIsEditing(false)}>Cancel</button>
       </form>
     );
   }
