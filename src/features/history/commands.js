@@ -1,133 +1,43 @@
-import { api } from '../../api/api.js';
+import { useAppDispatch, useAppSelector } from '../../app/hooks.js';
 import {
-  historyStepPushed,
-  historyPendingSet,
-  historyUndone,
-  historyRedone,
+  selectCanUndo,
+  selectCanRedo,
+  selectHistoryPending,
+  selectLastPastLabel,
+  selectLastFutureLabel,
 } from './historySlice.js';
-import {
-  notifyError,
-  notifyInfo,
-  notifySuccess,
-} from '../notifications/uiSlice.js';
+import { undo, redo } from './historyThunks.js';
 
-const runEndpoint = async (dispatch, endpointName, arg) => {
-  const action = dispatch(api.endpoints[endpointName].initiate(arg));
-  try {
-    await action.unwrap();
-    return { ok: true };
-  } catch (error) {
-    return { ok: false, error };
-  } finally {
-    action.reset();
-  }
-};
+export function HistoryControls() {
+  const dispatch = useAppDispatch();
+  const canUndo = useAppSelector(selectCanUndo);
+  const canRedo = useAppSelector(selectCanRedo);
+  const isPending = useAppSelector(selectHistoryPending);
+  const undoLabel = useAppSelector(selectLastPastLabel);
+  const redoLabel = useAppSelector(selectLastFutureLabel);
 
-export const perform = (step) => async (dispatch) => {
-  const { endpoint, arg, inverseEndpoint, inverseArg, label } = step;
-
-  dispatch(historyPendingSet(true));
-
-  try {
-    const result = await runEndpoint(dispatch, endpoint, arg);
-    if (!result.ok) {
-      return { ok: false };
-    }
-
-    dispatch(
-      historyStepPushed({
-        endpoint: inverseEndpoint,
-        arg: inverseArg,
-        inverseEndpoint: endpoint,
-        inverseArg: arg,
-        label,
-      })
-    );
-
-    return { ok: true };
-  } finally {
-    dispatch(historyPendingSet(false));
-  }
-};
-
-export const undo = () => async (dispatch, getState) => {
-  const state = getState();
-  if (state.history.pending) return;
-  if (state.history.past.length === 0) return;
-
-  const step = state.history.past[state.history.past.length - 1];
-
-  dispatch(historyPendingSet(true));
-  try {
-    const result = await runEndpoint(
-      dispatch,
-      step.endpoint,
-      step.arg
-    );
-    if (!result.ok) {
-      dispatch(
-        notifyError(
-          `Не удалось отменить «${step.label ?? 'действие'}»: ${
-            result.error?.data?.error ?? result.error?.message ?? 'сеть'
-          }`
-        )
-      );
-      return;
-    }
-
-    dispatch(historyUndone());
-    dispatch(notifyInfo(`Отменено: ${step.label ?? 'действие'}`));
-  } finally {
-    dispatch(historyPendingSet(false));
-  }
-};
-
-export const redo = () => async (dispatch, getState) => {
-  const state = getState();
-  if (state.history.pending) return;
-  if (state.history.future.length === 0) return;
-
-  const step = state.history.future[state.history.future.length - 1];
-
-  dispatch(historyPendingSet(true));
-  try {
-    const result = await runEndpoint(
-      dispatch,
-      step.inverseEndpoint,
-      step.inverseArg
-    );
-    if (!result.ok) {
-      dispatch(
-        notifyError(
-          `Не удалось повторить «${step.label ?? 'действие'}»: ${
-            result.error?.data?.error ?? result.error?.message ?? 'сеть'
-          }`
-        )
-      );
-      return;
-    }
-
-    dispatch(historyRedone());
-    dispatch(notifySuccess(`Повторено: ${step.label ?? 'действие'}`));
-  } finally {
-    dispatch(historyPendingSet(false));
-  }
-};
-
-export const retryCommand = (endpoint, arg) => async (dispatch) => {
-  dispatch(historyPendingSet(true));
-  try {
-    const result = await runEndpoint(dispatch, endpoint, arg);
-    if (!result.ok) {
-      dispatch(
-        notifyError(
-          `Не удалось повторить: ${
-            result.error?.data?.error ?? result.error?.message ?? 'сеть'
-          }`
-        )
-      );
-    }
-  } finally {
-    dispatch(historyPendingSet(false));
-  }
-};
+  return (
+    <div className="history-controls" role="group" aria-label="Отмена и повтор">
+      <button
+        type="button"
+        className="history-controls__btn"
+        onClick={() => dispatch(undo())}
+        disabled={!canUndo || isPending}
+        aria-label={undoLabel ? `Отменить: ${undoLabel}` : 'Отменить'}
+        title={undoLabel ? `Отменить: ${undoLabel}` : 'Отменить'}
+      >
+        ↶ Отменить
+      </button>
+      <button
+        type="button"
+        className="history-controls__btn"
+        onClick={() => dispatch(redo())}
+        disabled={!canRedo || isPending}
+        aria-label={redoLabel ? `Повторить: ${redoLabel}` : 'Повторить'}
+        title={redoLabel ? `Повторить: ${redoLabel}` : 'Повторить'}
+      >
+        ↷ Повторить
+      </button>
+    </div>
+  );
+}
