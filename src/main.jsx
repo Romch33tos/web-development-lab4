@@ -1,7 +1,7 @@
 import './styles/main.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider } from 'react-router/dom';
+import { RouterProvider } from 'react-router';
 import { Provider } from 'react-redux';
 import { router } from './router.jsx';
 import { store } from './app/store.js';
