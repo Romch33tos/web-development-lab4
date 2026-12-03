@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router';
-import { useGetTasksQuery } from '../api/api.js';
+import { useGetTasksQuery } from '../api/apiSlice.js';
 import { TaskTitleField } from './TaskTitleField.jsx';
 import { TaskDescriptionField } from './TaskDescriptionField.jsx';
 import { SubtaskList } from './SubtaskList.jsx';
@@ -10,17 +10,22 @@ export function TaskCard() {
   const { listId, taskId } = useParams();
   const [searchParams] = useSearchParams();
   const headingRef = usePageFocus();
-  const { data: tasks = [], isLoading, isError, refetch } =
-    useGetTasksQuery(listId);
 
-  const task = tasks.find((t) => t.id === taskId);
+  const { task, isLoading, isError } = useGetTasksQuery(listId, {
+    selectFromResult: ({ data, isLoading, isError }) => ({
+      task: data?.find((t) => t.id === taskId && t.listId === listId),
+      isLoading,
+      isError,
+    }),
+  });
+
   const queryString = searchParams.toString();
   const backLink = `/lists/${listId}${queryString ? `?${queryString}` : ''}`;
 
   if (isLoading) {
     return (
       <section className="task-card">
-        <p>Загрузка…</p>
+        <p>Загрузка задачи…</p>
       </section>
     );
   }
@@ -28,10 +33,7 @@ export function TaskCard() {
   if (isError) {
     return (
       <section className="task-card">
-        <h2>Не удалось загрузить задачу</h2>
-        <button type="button" className="alert__btn" onClick={() => refetch()}>
-          Повторить
-        </button>
+        <h2 tabIndex={-1} ref={headingRef}>Ошибка загрузки</h2>
         <Link to={backLink}>Back to list</Link>
       </section>
     );
@@ -40,26 +42,19 @@ export function TaskCard() {
   if (!task) {
     return (
       <section className="task-card">
-        <h2 tabIndex={-1} ref={headingRef}>
-          Task not found
-        </h2>
+        <h2 tabIndex={-1} ref={headingRef}>Task not found</h2>
         <p>It might have been deleted.</p>
         <Link to={backLink}>Back to list</Link>
       </section>
     );
   }
 
-  const done = task.subtasks.filter((s) => s.completed).length;
+  const done = task.subtasks.filter((s) => s.done).length;
   const total = task.subtasks.length;
 
   return (
     <section className="task-card" aria-labelledby="task-card-title">
-      <h2
-        id="task-card-title"
-        className="visually-hidden"
-        tabIndex={-1}
-        ref={headingRef}
-      >
+      <h2 id="task-card-title" className="visually-hidden" tabIndex={-1} ref={headingRef}>
         Task Card: {task.title}
       </h2>
       <TaskTitleField task={task} />
@@ -74,7 +69,7 @@ export function TaskCard() {
       )}
 
       <SubtaskList task={task} />
-      <AddSubtaskForm task={task} />
+      <AddSubtaskForm taskId={task.id} />
 
       <Link to={backLink} className="task-card__close">
         Close card
