@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAddTaskMutation } from '../api/api.js';
+import { useAddTaskMutation } from '../api/apiSlice.js';
 
 export function AddTaskForm({ listId }) {
   const [title, setTitle] = useState('');
@@ -20,16 +20,16 @@ export function AddTaskForm({ listId }) {
       listId,
       title: value,
       body: body.trim(),
-      completed: false,
-      createdAt: new Date().toISOString(),
+      done: false,
+      createdAt: Date.now(),
       subtasks: [],
     };
 
+    setTitle('');
+    setBody('');
+    setError('');
     try {
       await addTask(newTask).unwrap();
-      setTitle('');
-      setBody('');
-      setError('');
     } catch {
       setError('Не удалось добавить задачу');
     }
@@ -49,6 +49,7 @@ export function AddTaskForm({ listId }) {
           placeholder="Task Title..."
           aria-invalid={error ? 'true' : undefined}
           aria-describedby="new-task-error"
+          disabled={isLoading}
           onChange={(e) => {
             setTitle(e.target.value);
             if (error) setError('');
@@ -63,15 +64,11 @@ export function AddTaskForm({ listId }) {
           value={body}
           maxLength={200}
           placeholder="Task body about this task..."
+          disabled={isLoading}
           onChange={(e) => setBody(e.target.value)}
         />
       </div>
-      <button
-        className="add-form__button"
-        type="submit"
-        aria-label="Добавить задачу"
-        disabled={isLoading}
-      >
+      <button className="add-form__button" type="submit" aria-label="Добавить задачу" disabled={isLoading}>
         <span className="add-form__plus" aria-hidden="true"></span>
       </button>
       <p className="add-form__error" id="new-task-error" aria-live="polite">
