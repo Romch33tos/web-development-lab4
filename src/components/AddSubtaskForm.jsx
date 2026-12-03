@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { useUpdateTaskMutation } from '../api/apiSlice.js';
+import { useAppDispatch } from '../app/hooks.js';
+import { executeCommand } from '../features/history/historyThunks.js';
+import { makeAddSubtaskCommand } from '../features/history/commands.js';
 
 export function AddSubtaskForm({ task }) {
   const [title, setTitle] = useState('');
-  const [updateTask] = useUpdateTaskMutation();
+  const dispatch = useAppDispatch();
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -16,11 +18,7 @@ export function AddSubtaskForm({ task }) {
       done: false,
     };
 
-    updateTask({
-      id: task.id,
-      listId: task.listId,
-      changes: { subtasks: [...task.subtasks, newSubtask] },
-    });
+    dispatch(executeCommand(makeAddSubtaskCommand(task, newSubtask)));
     setTitle('');
   }
 
