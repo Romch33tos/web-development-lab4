@@ -51,6 +51,11 @@ export const apiSlice = createApi({
       ],
     }),
 
+    getAllTasks: build.query({
+      query: () => '/tasks',
+      providesTags: [{ type: 'Task', id: 'ALL' }],
+    }),
+
     getTasks: build.query({
       query: (listId) => `/tasks?listId=${listId}&_sort=createdAt`,
       providesTags: (result, error, listId) =>
@@ -105,6 +110,7 @@ export const {
   useAddListMutation,
   useRenameListMutation,
   useDeleteListMutation,
+  useGetAllTasksQuery,
   useGetTasksQuery,
   useAddTaskMutation,
   useUpdateTaskMutation,
