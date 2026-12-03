@@ -1,60 +1,48 @@
 import { useState } from 'react';
-import { useAddListMutation } from '../api/api.js';
+import { useNavigate } from 'react-router';
+import { useAddListMutation } from '../api/apiSlice.js';
 
 export function AddListForm() {
   const [title, setTitle] = useState('');
-  const [error, setError] = useState('');
   const [addList, { isLoading }] = useAddListMutation();
+  const navigate = useNavigate();
 
   async function handleSubmit(event) {
     event.preventDefault();
     const value = title.trim();
-    if (!value) {
-      setError('Введите название списка');
+    if (!value) return;
+
+    const newList = {
+      id: crypto.randomUUID(),
+      title: value,
+    };
+
+    setTitle('');
+    try {
+      await addList(newList).unwrap();
+    } catch {
       return;
     }
-
-    try {
-      await addList({
-        id: crypto.randomUUID(),
-        title: value,
-        createdAt: new Date().toISOString(),
-      }).unwrap();
-      setTitle('');
-      setError('');
-    } catch {
-      setError('Не удалось создать список');
-    }
+    navigate(`/lists/${newList.id}`);
   }
 
   return (
-    <form className="add-list-form" onSubmit={handleSubmit} noValidate>
+    <form className="add-list-form" onSubmit={handleSubmit}>
       <label className="visually-hidden" htmlFor="new-list-title">
-        Название списка
+        New list title
       </label>
       <input
         id="new-list-title"
-        className="add-list-form__input"
         type="text"
         value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="New list..."
         maxLength={100}
-        placeholder="Новый список..."
-        onChange={(e) => {
-          setTitle(e.target.value);
-          if (error) setError('');
-        }}
-      />
-      <button
-        type="submit"
-        className="add-list-form__button"
         disabled={isLoading}
-        aria-label="Добавить список"
-      >
-        +
+      />
+      <button type="submit" className="add-list-form__button" disabled={isLoading}>
+        Add
       </button>
-      <p className="add-list-form__error" aria-live="polite">
-        {error}
-      </p>
     </form>
   );
 }
