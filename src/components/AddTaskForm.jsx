@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { useAddTaskMutation } from '../api/apiSlice.js';
+import { useAppDispatch } from '../app/hooks.js';
+import { executeCommand } from '../features/history/historyThunks.js';
+import { makeAddTaskCommand } from '../features/history/commands.js';
 
 export function AddTaskForm({ listId }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [error, setError] = useState('');
-  const [addTask, { isLoading }] = useAddTaskMutation();
+  const dispatch = useAppDispatch();
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     const value = title.trim();
     if (!value) {
@@ -28,11 +30,7 @@ export function AddTaskForm({ listId }) {
     setTitle('');
     setBody('');
     setError('');
-    try {
-      await addTask(newTask).unwrap();
-    } catch {
-      setError('Не удалось добавить задачу');
-    }
+    dispatch(executeCommand(makeAddTaskCommand(newTask)));
   }
 
   return (
@@ -49,7 +47,6 @@ export function AddTaskForm({ listId }) {
           placeholder="Task Title..."
           aria-invalid={error ? 'true' : undefined}
           aria-describedby="new-task-error"
-          disabled={isLoading}
           onChange={(e) => {
             setTitle(e.target.value);
             if (error) setError('');
@@ -64,11 +61,10 @@ export function AddTaskForm({ listId }) {
           value={body}
           maxLength={200}
           placeholder="Task body about this task..."
-          disabled={isLoading}
           onChange={(e) => setBody(e.target.value)}
         />
       </div>
-      <button className="add-form__button" type="submit" aria-label="Добавить задачу" disabled={isLoading}>
+      <button className="add-form__button" type="submit" aria-label="Добавить задачу">
         <span className="add-form__plus" aria-hidden="true"></span>
       </button>
       <p className="add-form__error" id="new-task-error" aria-live="polite">
