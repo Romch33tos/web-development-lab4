@@ -24,3 +24,22 @@ store
   undo: { endpoint: 'addTask',    arg: { ...task } },
 }
 ```
+
+## Notification
+
+```js
+{
+  id: 'ntf-uuid',
+  type: 'error' | 'info' | 'undo',
+  message: 'Не удалось сохранить изменения',
+  action?: { label: 'Отменить', commandId: 'cmd-uuid' }, // для undo
+  persistent: boolean, // не исчезает, пока фокус внутри
+}
+```
+
+## Что остаётся вне Redux (клиентское состояние)
+
+- **Тема** — `ThemeContext` + `useLocalStorage` (методичка разрешает оставить в контексте)
+- **Поиск** — `useState` + `useDebounce` в `ListPage`
+- **Фильтры** — URL (`useSearchParams`)
+- **Локальное состояние форм** — `useState`
