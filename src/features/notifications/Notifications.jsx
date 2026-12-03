@@ -1,89 +1,75 @@
-import { useEffect, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useRef } from 'react';
+import { useAppDispatch, useAppSelector } from '../../app/hooks.js';
 import {
   selectNotifications,
-  notifyRemoved,
+  dismissNotification,
 } from './uiSlice.js';
-import { undo, retryCommand } from '../history/commands.js';
-import './notifications.css';
-
-const AUTO_HIDE_MS = 5000;
+import { undo } from '../history/historyThunks.js';
 
 function NotificationItem({ notification }) {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const ref = useRef(null);
-  const [hovered, setHovered] = useState(false);
-  const [focusedInside, setFocusedInside] = useState(false);
 
   useEffect(() => {
-    if (notification.sticky) return undefined;
-    if (hovered || focusedInside) return undefined;
-
+    if (notification.persistent) return;
     const timer = setTimeout(() => {
-      dispatch(notifyRemoved(notification.id));
-    }, AUTO_HIDE_MS);
-
+      dispatch(dismissNotification(notification.id));
+    }, 5000);
     return () => clearTimeout(timer);
-  }, [dispatch, notification.id, notification.sticky, hovered, focusedInside]);
+  }, [dispatch, notification.id, notification.persistent]);
 
-  const onActionClick = () => {
-    if (notification.action?.type === 'retry/addTask') {
-      dispatch(retryCommand('addTask', notification.action.payload));
-    } else if (notification.action?.type === 'undo') {
+  function handleAction() {
+    if (!notification.action) return;
+    if (notification.action.type === 'undo') {
       dispatch(undo());
     }
-    dispatch(notifyRemoved(notification.id));
-  };
+    dispatch(dismissNotification(notification.id));
+  }
 
   return (
-    <li
+    <div
       ref={ref}
-      className={`notification notification--${notification.kind}`}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocusedInside(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setFocusedInside(false);
-        }
+      className={`toast toast--${notification.type}`}
+      role="status"
+      aria-live="polite"
+      onMouseEnter={() => {
+        if (notification.persistent) return;
       }}
     >
-      <span className="notification__message">{notification.message}</span>
-      <div className="notification__actions">
+      <p className="toast__message">{notification.message}</p>
+      <div className="toast__actions">
         {notification.action && (
           <button
             type="button"
-            className="notification__action"
-            onClick={onActionClick}
+            className="toast__btn toast__btn--accent"
+            onClick={handleAction}
           >
             {notification.action.label}
           </button>
         )}
         <button
           type="button"
-          className="notification__close"
+          className="toast__btn"
+          onClick={() => dispatch(dismissNotification(notification.id))}
           aria-label="Закрыть уведомление"
-          onClick={() => dispatch(notifyRemoved(notification.id))}
         >
-          ×
+          ✕
         </button>
       </div>
-    </li>
+    </div>
   );
 }
 
 export function Notifications() {
-  const items = useSelector(selectNotifications);
+  const notifications = useAppSelector(selectNotifications);
+
+  if (notifications.length === 0) return null;
 
   return (
-    <div className="notifications" role="status" aria-live="polite" aria-atomic="false">
-      {items.length > 0 && (
-        <ul className="notifications__list">
-          {items.map((n) => (
-            <NotificationItem key={n.id} notification={n} />
-          ))}
-        </ul>
-      )}
+    <div className="toast-container" aria-live="polite">
+      {notifications.map((n) => (
+        <NotificationItem key={n.id} notification={n} />
+      ))}
     </div>
   );
 }
