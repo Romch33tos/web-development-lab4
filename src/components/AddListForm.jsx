@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useAppDispatch } from '../app/hooks.js';
 import { useAddListMutation } from '../api/apiSlice.js';
+import { notify } from '../features/notifications/uiSlice.js';
 
 export function AddListForm() {
   const [title, setTitle] = useState('');
   const [addList, { isLoading }] = useAddListMutation();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -20,10 +23,10 @@ export function AddListForm() {
     setTitle('');
     try {
       await addList(newList).unwrap();
+      navigate(`/lists/${newList.id}`);
     } catch {
-      return;
+      dispatch(notify({ type: 'error', message: 'Не удалось создать список' }));
     }
-    navigate(`/lists/${newList.id}`);
   }
 
   return (
