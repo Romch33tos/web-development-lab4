@@ -1,26 +1,19 @@
-import { useUpdateTaskMutation } from '../api/apiSlice.js';
+import { useAppDispatch } from '../app/hooks.js';
+import { executeCommand } from '../features/history/historyThunks.js';
+import {
+  makeToggleSubtaskCommand,
+  makeRemoveSubtaskCommand,
+} from '../features/history/commands.js';
 
 export function SubtaskItem({ task, subtask }) {
-  const [updateTask] = useUpdateTaskMutation();
+  const dispatch = useAppDispatch();
 
   function handleToggle() {
-    const nextSubtasks = task.subtasks.map((s) =>
-      s.id === subtask.id ? { ...s, done: !s.done } : s
-    );
-    updateTask({
-      id: task.id,
-      listId: task.listId,
-      changes: { subtasks: nextSubtasks },
-    });
+    dispatch(executeCommand(makeToggleSubtaskCommand(task, subtask)));
   }
 
   function handleRemove() {
-    const nextSubtasks = task.subtasks.filter((s) => s.id !== subtask.id);
-    updateTask({
-      id: task.id,
-      listId: task.listId,
-      changes: { subtasks: nextSubtasks },
-    });
+    dispatch(executeCommand(makeRemoveSubtaskCommand(task, subtask)));
   }
 
   return (
