@@ -1,43 +1,128 @@
-import { useAppDispatch, useAppSelector } from '../../app/hooks.js';
-import {
-  selectCanUndo,
-  selectCanRedo,
-  selectHistoryPending,
-  selectLastPastLabel,
-  selectLastFutureLabel,
-} from './historySlice.js';
-import { undo, redo } from './historyThunks.js';
+export function makeToggleTaskCommand(task) {
+  return {
+    id: crypto.randomUUID(),
+    label: `Отметка задачи «${task.title}»`,
+    do: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { done: !task.done } },
+    },
+    undo: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { done: task.done } },
+    },
+  };
+}
 
-export function HistoryControls() {
-  const dispatch = useAppDispatch();
-  const canUndo = useAppSelector(selectCanUndo);
-  const canRedo = useAppSelector(selectCanRedo);
-  const isPending = useAppSelector(selectHistoryPending);
-  const undoLabel = useAppSelector(selectLastPastLabel);
-  const redoLabel = useAppSelector(selectLastFutureLabel);
+export function makeRenameTaskCommand(task, newTitle) {
+  return {
+    id: crypto.randomUUID(),
+    label: `Переименование задачи «${task.title}»`,
+    do: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { title: newTitle } },
+    },
+    undo: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { title: task.title } },
+    },
+  };
+}
 
-  return (
-    <div className="history-controls" role="group" aria-label="Отмена и повтор">
-      <button
-        type="button"
-        className="history-controls__btn"
-        onClick={() => dispatch(undo())}
-        disabled={!canUndo || isPending}
-        aria-label={undoLabel ? `Отменить: ${undoLabel}` : 'Отменить'}
-        title={undoLabel ? `Отменить: ${undoLabel}` : 'Отменить'}
-      >
-        ↶ Отменить
-      </button>
-      <button
-        type="button"
-        className="history-controls__btn"
-        onClick={() => dispatch(redo())}
-        disabled={!canRedo || isPending}
-        aria-label={redoLabel ? `Повторить: ${redoLabel}` : 'Повторить'}
-        title={redoLabel ? `Повторить: ${redoLabel}` : 'Повторить'}
-      >
-        ↷ Повторить
-      </button>
-    </div>
+export function makeUpdateBodyCommand(task, newBody) {
+  return {
+    id: crypto.randomUUID(),
+    label: `Изменение описания задачи «${task.title}»`,
+    do: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { body: newBody } },
+    },
+    undo: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { body: task.body || '' } },
+    },
+  };
+}
+
+export function makeAddTaskCommand(task) {
+  return {
+    id: crypto.randomUUID(),
+    label: `Добавление задачи «${task.title}»`,
+    do: { endpoint: 'addTask', arg: task },
+    undo: { endpoint: 'deleteTask', arg: { id: task.id, listId: task.listId } },
+  };
+}
+
+export function makeDeleteTaskCommand(task) {
+  return {
+    id: crypto.randomUUID(),
+    label: `Удаление задачи «${task.title}»`,
+    do: { endpoint: 'deleteTask', arg: { id: task.id, listId: task.listId } },
+    undo: { endpoint: 'addTask', arg: task },
+  };
+}
+
+export function makeAddSubtaskCommand(task, newSubtask) {
+  return {
+    id: crypto.randomUUID(),
+    label: `Добавление подзадачи «${newSubtask.title}»`,
+    do: {
+      endpoint: 'updateTask',
+      arg: {
+        id: task.id,
+        listId: task.listId,
+        changes: { subtasks: [...task.subtasks, newSubtask] },
+      },
+    },
+    undo: {
+      endpoint: 'updateTask',
+      arg: {
+        id: task.id,
+        listId: task.listId,
+        changes: { subtasks: task.subtasks },
+      },
+    },
+  };
+}
+
+export function makeToggleSubtaskCommand(task, subtask) {
+  const nextSubtasks = task.subtasks.map((s) =>
+    s.id === subtask.id ? { ...s, done: !s.done } : s
   );
+  return {
+    id: crypto.randomUUID(),
+    label: `Отметка подзадачи «${subtask.title}»`,
+    do: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { subtasks: nextSubtasks } },
+    },
+    undo: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { subtasks: task.subtasks } },
+    },
+  };
+}
+
+export function makeRemoveSubtaskCommand(task, subtask) {
+  const nextSubtasks = task.subtasks.filter((s) => s.id !== subtask.id);
+  return {
+    id: crypto.randomUUID(),
+    label: `Удаление подзадачи «${subtask.title}»`,
+    do: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { subtasks: nextSubtasks } },
+    },
+    undo: {
+      endpoint: 'updateTask',
+      arg: { id: task.id, listId: task.listId, changes: { subtasks: task.subtasks } },
+    },
+  };
+}
+
+export function makeRenameListCommand(list, newTitle) {
+  return {
+    id: crypto.randomUUID(),
+    label: `Переименование списка «${list.title}»`,
+    do: { endpoint: 'renameList', arg: { id: list.id, title: newTitle } },
+    undo: { endpoint: 'renameList', arg: { id: list.id, title: list.title } },
+  };
 }
